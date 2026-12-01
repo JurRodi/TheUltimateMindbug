@@ -34,8 +34,10 @@ game is stored at 00:00 UTC; same-day order silently falls back to game id
    Server validates the slot.
 3. **Backfill migration:** for `tournament_id IS NULL` games where `played_at`
    is exactly midnight UTC **and** `played_at`'s UTC date = `created_at`'s UTC
-   date → `played_at = created_at`. All other games left alone (backdated ones
-   stay at midnight; admin fixes by hand if wanted).
+   date → `played_at = created_at`. Backdated games (midnight, entered on a later
+   day) → 23:59 `Europe/Amsterdam` on their own day, so they keep sorting after that
+   day's games exactly as they did by id: verified on a prod copy, 0 of 168 games
+   change Elo order. Tournament games untouched.
 4. **Admin edit on `/games`:** ✏️ next to 🗑 (admin-only, non-tournament games)
    opens a date + time input (Amsterdam local). New `?/setPlayedAt` action,
    `requireAdmin`, validates input, rejects tournament games. Elo recomputes on

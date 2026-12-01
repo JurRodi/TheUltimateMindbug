@@ -24,17 +24,22 @@ export const amsterdamDate = (at: Date): string => partsOf(at).date;
 
 export const amsterdamParts = (iso: string) => partsOf(new Date(iso));
 
+function offsetAt(ms: number): number {
+	const wall = partsOf(new Date(ms));
+	const [y, m, d] = wall.date.split('-').map(Number);
+	const [h, mi] = wall.time.split(':').map(Number);
+	return Date.UTC(y, m - 1, d, h, mi) - (ms - (ms % 60_000));
+}
+
 export function amsterdamToUtc(date: string, time: string): string | null {
 	if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return null;
 	const [y, m, d] = date.split('-').map(Number);
 	const [h, mi] = time.split(':').map(Number);
 	const guess = Date.UTC(y, m - 1, d, h, mi);
 	if (Number.isNaN(guess)) return null;
-	const wall = partsOf(new Date(guess));
-	const [wy, wm, wd] = wall.date.split('-').map(Number);
-	const [wh, wmi] = wall.time.split(':').map(Number);
-	const offset = Date.UTC(wy, wm - 1, wd, wh, wmi) - guess;
-	const result = new Date(guess - offset);
+	// Second pass: near a DST switch the offset at `guess` can differ from the one at the answer.
+	const first = guess - offsetAt(guess);
+	const result = new Date(guess - offsetAt(first));
 	// Round-trip rejects impossible dates/times (Feb 30, 25:00) that Date.UTC rolls over.
 	const back = partsOf(result);
 	return back.date === date && back.time === time ? result.toISOString() : null;

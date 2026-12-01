@@ -181,18 +181,25 @@ export async function deleteGame(db: DB, id: number): Promise<'ok' | 'tournament
 	return 'ok';
 }
 
-/** Tournament games keep their result-entry time: moving one would reorder its schedule. */
+/** Tournament games keep their result-entry time: moving one would reorder its schedule.
+    `playedAt` comes from a minute-precision input; the original seconds are kept so
+    games logged within the same minute don't swap order on re-save. */
 export async function setGamePlayedAt(
 	db: DB,
 	id: number,
 	playedAt: string
 ): Promise<'ok' | 'tournament' | 'missing'> {
-	const rows = await db.select({ t: games.tournamentId }).from(games).where(eq(games.id, id));
+	const rows = await db
+		.select({ t: games.tournamentId, playedAt: games.playedAt })
+		.from(games)
+		.where(eq(games.id, id));
 	if (!rows.length) return 'missing';
 	if (rows[0].t != null) return 'tournament';
+	const subMinute = (rows[0].playedAt?.getTime() ?? 0) % 60_000;
+	const minute = new Date(playedAt).getTime();
 	await db
 		.update(games)
-		.set({ playedAt: new Date(playedAt) })
+		.set({ playedAt: new Date(minute - (minute % 60_000) + subMinute) })
 		.where(and(eq(games.id, id), isNull(games.tournamentId)));
 	return 'ok';
 }

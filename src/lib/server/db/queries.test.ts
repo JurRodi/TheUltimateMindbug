@@ -337,4 +337,17 @@ describe('ranked and scheduled games', () => {
 
 		expect(await setGamePlayedAt(db, 9999, '2026-01-05T12:00:00.000Z')).toBe('missing');
 	});
+
+	it('setGamePlayedAt keeps the original sub-minute part so same-minute games keep their order', async () => {
+		const [a, b, c, d] = await four();
+		const id = await insertGame(db, {
+			playedAt: '2026-01-01T10:00:42.123Z',
+			format: '2v2',
+			winnerSide: 'A',
+			sideA: [a.id, b.id],
+			sideB: [c.id, d.id]
+		});
+		await setGamePlayedAt(db, id, '2026-01-02T15:30:00.000Z');
+		expect((await getGameHistory(db))[0].playedAt).toBe('2026-01-02T15:30:42.123Z');
+	});
 });

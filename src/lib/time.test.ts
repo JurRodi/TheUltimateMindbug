@@ -8,6 +8,13 @@ describe('amsterdamToUtc', () => {
 		expect(amsterdamToUtc('2026-12-01', '17:00')).toBe('2026-12-01T16:00:00.000Z');
 	});
 
+	it('handles the 01:00–01:59 hour on DST-change days', () => {
+		expect(amsterdamToUtc('2026-03-29', '01:30')).toBe('2026-03-29T00:30:00.000Z');
+		expect(amsterdamToUtc('2026-10-25', '01:30')).toBe('2026-10-24T23:30:00.000Z');
+		expect(amsterdamToUtc('2026-03-29', '03:30')).toBe('2026-03-29T01:30:00.000Z');
+		expect(amsterdamToUtc('2026-03-29', '02:30')).toBeNull();
+	});
+
 	it('rejects malformed input', () => {
 		expect(amsterdamToUtc('2026-13-01', '13:00')).toBeNull();
 		expect(amsterdamToUtc('2026-02-30', '13:00')).toBeNull();
