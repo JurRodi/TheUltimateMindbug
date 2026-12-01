@@ -1,9 +1,16 @@
 import { fail } from '@sveltejs/kit';
 import { requireAdmin } from '$lib/server/authz';
 import { db } from '$lib/server/db';
-import { getGameHistory, getPlayers, deleteGame, getGamesMeta } from '$lib/server/db/queries';
+import {
+	getGameHistory,
+	getPlayers,
+	deleteGame,
+	getGamesMeta,
+	setGamePlayedAt
+} from '$lib/server/db/queries';
 import { creatureFor } from '$lib/creatures';
 import { paginateByDate } from '$lib/stats/paginate';
+import { amsterdamParts, amsterdamToUtc } from '$lib/time';
 import type { Actions, PageServerLoad } from './$types';
 
 const PAGE_SIZE = 12;
@@ -34,6 +41,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			return {
 				id: g.id,
 				playedAt: g.playedAt,
+				local: amsterdamParts(g.playedAt),
 				format: g.format,
 				ranked: g.ranked,
 				tournament: g.tournament,
@@ -94,6 +102,22 @@ export const actions: Actions = {
 		if (!Number.isInteger(id) || id <= 0) return fail(400, { error: 'Invalid game' });
 		if ((await deleteGame(db, id)) === 'tournament')
 			return fail(400, { error: 'Tournament games are managed on the tournament page' });
+		return { ok: true };
+	},
+	setPlayedAt: async ({ request, locals }) => {
+		requireAdmin(locals.auth);
+		const form = await request.formData();
+		const id = Number(form.get('id'));
+		if (!Number.isInteger(id) || id <= 0) return fail(400, { error: 'Invalid game' });
+		const playedAt = amsterdamToUtc(String(form.get('date') ?? ''), String(form.get('time') ?? ''));
+		if (!playedAt) return fail(400, { error: 'Enter a valid date and time', editId: id });
+		const res = await setGamePlayedAt(db, id, playedAt);
+		if (res === 'tournament')
+			return fail(400, {
+				error: 'Tournament games are managed on the tournament page',
+				editId: id
+			});
+		if (res === 'missing') return fail(400, { error: 'Invalid game', editId: id });
 		return { ok: true };
 	}
 };

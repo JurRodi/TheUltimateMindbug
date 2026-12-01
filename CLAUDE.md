@@ -29,6 +29,9 @@ is team-aware. Live app deployed on Vercel; see `README.md` for the concept.
   - `src/lib/stats/` — `aggregate.ts` (player stats + game log), `teams.ts`
     (team records + team game log / net-record series / streak), `summary.ts`.
   - `src/lib/tournament/` — pure draw / standings / summary logic.
+  - `src/lib/time.ts` — `Europe/Amsterdam` wall-clock ↔ UTC helpers. `played_at`
+    is stored UTC: a game logged for today gets `now()`; an earlier day needs a
+    slot (noon 13:00 / afternoon 17:00 Amsterdam). Admins edit it on `/games`.
   - Server DB access in `src/lib/server/db/` (`schema.ts`, `queries.ts`,
     `tournaments.ts`); auth in
     `src/lib/server/auth.ts`.

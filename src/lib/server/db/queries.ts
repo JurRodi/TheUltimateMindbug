@@ -181,6 +181,22 @@ export async function deleteGame(db: DB, id: number): Promise<'ok' | 'tournament
 	return 'ok';
 }
 
+/** Tournament games keep their result-entry time: moving one would reorder its schedule. */
+export async function setGamePlayedAt(
+	db: DB,
+	id: number,
+	playedAt: string
+): Promise<'ok' | 'tournament' | 'missing'> {
+	const rows = await db.select({ t: games.tournamentId }).from(games).where(eq(games.id, id));
+	if (!rows.length) return 'missing';
+	if (rows[0].t != null) return 'tournament';
+	await db
+		.update(games)
+		.set({ playedAt: new Date(playedAt) })
+		.where(and(eq(games.id, id), isNull(games.tournamentId)));
+	return 'ok';
+}
+
 /** Games that feed the rating engine and stats: played (has a winner) and
     ranked. Scheduled tournament matches and casual/unranked games never reach
     computeRatings — a null winner would poison it. */

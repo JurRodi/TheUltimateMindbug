@@ -3,7 +3,7 @@ import { requireAuth } from '$lib/server/authz';
 import { db } from '$lib/server/db';
 import { getPlayers, insertGame } from '$lib/server/db/queries';
 import { onGameLogged } from '$lib/server/mvp';
-import { parseTimestamp } from '$lib/validation';
+import { resolveLogPlayedAt } from '$lib/time';
 import type { Format, Side } from '$lib/types';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -25,7 +25,12 @@ export const actions: Actions = {
 		const form = await request.formData();
 		const format = String(form.get('format')) as Format;
 		const winnerSide = String(form.get('winnerSide')) as Side;
-		const playedAt = parseTimestamp(String(form.get('playedAt') || new Date().toISOString()));
+		const slot = form.get('slot');
+		const playedAt = resolveLogPlayedAt(
+			String(form.get('playedAt') ?? ''),
+			slot ? String(slot) : null,
+			new Date()
+		);
 		const sideA = form.getAll('sideA').map(Number).filter(Boolean);
 		const sideB = form.getAll('sideB').map(Number).filter(Boolean);
 		const ranked = form.get('ranked') !== 'false';
@@ -35,7 +40,8 @@ export const actions: Actions = {
 			return fail(400, { error: 'Pick a format' });
 		if (winnerSide !== 'A' && winnerSide !== 'B')
 			return fail(400, { error: 'Pick the winning side' });
-		if (!playedAt) return fail(400, { error: 'Enter a valid date' });
+		if (!playedAt)
+			return fail(400, { error: 'Pick a valid date, and noon or afternoon for an earlier day' });
 		if (sideA.length !== size || sideB.length !== size)
 			return fail(400, { error: `Each side needs exactly ${size} players` });
 		const all = [...sideA, ...sideB];

@@ -26,9 +26,14 @@ export const STYLE_LABEL: Record<TournamentStyle, string> = {
 export const shortDate = (iso: string) =>
 	new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
-/** "30 Sept 2026". */
-export const fullDate = (iso: string) =>
-	new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+/** "30 Sept 2026". Pass `timeZone` to pin the calendar day (else the runtime's zone). */
+export const fullDate = (iso: string, timeZone?: string) =>
+	new Date(iso).toLocaleDateString('en-GB', {
+		day: 'numeric',
+		month: 'short',
+		year: 'numeric',
+		timeZone
+	});
 
 /** "30 Sept 2026, 14:05". */
 export const dateTime = (iso: string) =>

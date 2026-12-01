@@ -4,6 +4,7 @@
 	import Segmented from '$lib/components/Segmented.svelte';
 	import SwitchField from '$lib/components/SwitchField.svelte';
 	import { track } from '$lib/enhance';
+	import { amsterdamDate, type Slot } from '$lib/time';
 	let { data, form } = $props();
 
 	let format = $state<'1v1' | '2v2' | '3v3'>('2v2');
@@ -23,12 +24,32 @@
 		)
 	);
 
-	const today = new Date().toISOString().slice(0, 10);
-	let playedAt = $state(today);
+	const initialToday = amsterdamDate(new Date());
+	let today = $state(initialToday);
+	let playedAt = $state(initialToday);
+	// A tab left open past Amsterdam midnight would otherwise keep yesterday as "today".
+	function refreshToday() {
+		const now = amsterdamDate(new Date());
+		if (now === today) return;
+		if (playedAt === today) playedAt = now;
+		today = now;
+	}
+	$effect(() => {
+		const timer = setInterval(refreshToday, 60_000);
+		return () => clearInterval(timer);
+	});
+	// '' = not chosen yet; a slot is required only for an earlier day.
+	let slot = $state<Slot | ''>('');
+	const slots = [
+		{ v: 'noon', l: '🍽 Noon · 13:00' },
+		{ v: 'afternoon', l: '☀️ Afternoon · 17:00' }
+	] as const;
 
 	// Every visible slot on both sides must be filled before the game can be saved.
 	const valid = $derived(
-		sideA.slice(0, size).every((v) => v != null) && sideB.slice(0, size).every((v) => v != null)
+		sideA.slice(0, size).every((v) => v != null) &&
+			sideB.slice(0, size).every((v) => v != null) &&
+			(playedAt === today || slot !== '')
 	);
 	let submitting = $state(false);
 	const formats = [
@@ -37,6 +58,8 @@
 		{ v: '3v3', l: '3v3' }
 	] as const;
 </script>
+
+<svelte:document onvisibilitychange={refreshToday} />
 
 <h1>Log a game</h1>
 
@@ -87,6 +110,14 @@
 		>
 		<input type="date" name="playedAt" bind:value={playedAt} max={today} />
 	</label>
+
+	{#if playedAt !== today}
+		<div class="slotfield">
+			<span class="dlbl">When that day?</span>
+			<input type="hidden" name="slot" value={slot} />
+			<Segmented options={slots} bind:value={slot} center />
+		</div>
+	{/if}
 
 	{#if form?.error}<p class="err">{form.error}</p>{/if}
 	<button class="btn save" type="submit" disabled={!valid || submitting}>
@@ -185,7 +216,8 @@
 	.wonbtn.won:active {
 		transform: translateY(1px);
 	}
-	.datefield {
+	.datefield,
+	.slotfield {
 		display: grid;
 		gap: 0.3rem;
 	}

@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import { eq } from 'drizzle-orm';
 import { makeTestDb } from './test-db';
 import {
 	addPlayer,
@@ -10,6 +11,7 @@ import {
 	getGameHistory,
 	getGamesMeta,
 	deleteGame,
+	setGamePlayedAt,
 	getPlayerByEmail,
 	getPlayersForAdmin,
 	updatePlayerAuth,
@@ -293,5 +295,46 @@ describe('ranked and scheduled games', () => {
 			sideB: [c.id, d.id]
 		});
 		expect(await deleteGame(db, plain)).toBe('ok');
+	});
+
+	it('setGamePlayedAt updates a standard game and refuses tournament/missing games', async () => {
+		const [a, b, c, d] = await four();
+		const game = () => ({
+			playedAt: '2026-01-01T10:00:00.000Z',
+			format: '2v2' as const,
+			winnerSide: 'A' as const,
+			sideA: [a.id, b.id],
+			sideB: [c.id, d.id]
+		});
+		const plain = await insertGame(db, game());
+		expect(await setGamePlayedAt(db, plain, '2026-01-05T12:00:00.000Z')).toBe('ok');
+		expect((await getGameHistory(db)).find((g) => g.id === plain)?.playedAt).toBe(
+			'2026-01-05T12:00:00.000Z'
+		);
+
+		const [t] = await db
+			.insert(tournaments)
+			.values({
+				name: 'Cup',
+				style: 'rotating',
+				format: '2v2',
+				ranked: true,
+				rounds: 1,
+				tables: 1,
+				seed: 1,
+				createdBy: a.id
+			})
+			.returning();
+		const tg = await insertGame(db, game());
+		await db
+			.update(gamesTable)
+			.set({ tournamentId: t.id, round: 1, slot: 0 })
+			.where(eq(gamesTable.id, tg));
+		expect(await setGamePlayedAt(db, tg, '2026-01-05T12:00:00.000Z')).toBe('tournament');
+		expect((await getGameHistory(db)).find((g) => g.id === tg)?.playedAt).toBe(
+			'2026-01-01T10:00:00.000Z'
+		);
+
+		expect(await setGamePlayedAt(db, 9999, '2026-01-05T12:00:00.000Z')).toBe('missing');
 	});
 });

@@ -6,8 +6,14 @@
 	import GameTags from '$lib/components/GameTags.svelte';
 	import Segmented from '$lib/components/Segmented.svelte';
 	import ConfirmAction from '$lib/components/ConfirmAction.svelte';
+	import { enhance } from '$app/forms';
 	import { fullDate, dateTime } from '$lib/format';
-	let { data } = $props();
+	import { track } from '$lib/enhance';
+	import { TZ } from '$lib/time';
+	let { data, form } = $props();
+
+	let editing = $state<number | null>(null);
+	let saving = $state(false);
 
 	const presets = [
 		{ v: 'all', l: 'All' },
@@ -53,7 +59,9 @@
 
 <h1>Games 🎲</h1>
 {#if data.isAdmin}
-	<p class="sub">Delete a mistaken or joke game. Permanent — ratings recompute automatically.</p>
+	<p class="sub">
+		Delete a mistaken game or fix when it was played. Ratings recompute automatically.
+	</p>
 {:else}
 	<p class="sub">Every game logged, newest first.</p>
 {/if}
@@ -79,7 +87,9 @@
 					<div class="line1">
 						<GameTags
 							format={g.format}
-							date={fullDate(g.playedAt)}
+							date={data.isAdmin
+								? `${fullDate(g.playedAt, TZ)} · ${g.local.time}`
+								: fullDate(g.playedAt)}
 							ranked={g.ranked}
 							tournament={g.tournament}
 						/>
@@ -93,9 +103,39 @@
 					<div class="mu">
 						<Matchup teamA={g.sideA} teamB={g.sideB} winner={g.winnerSide} />
 					</div>
+					{#if editing === g.id}
+						<form
+							method="POST"
+							action="?/setPlayedAt"
+							class="edit"
+							use:enhance={track({
+								pending: (on) => (saving = on),
+								success: 'Time updated ✓',
+								onSuccess: () => (editing = null)
+							})}
+						>
+							<input type="hidden" name="id" value={g.id} />
+							<input type="date" name="date" value={g.local.date} required />
+							<input type="time" name="time" value={g.local.time} required />
+							<button class="btn" type="submit" disabled={saving}>
+								{#if saving}<span class="spin" aria-hidden="true"></span>{:else}Save{/if}
+							</button>
+							<button class="btn secondary" type="button" onclick={() => (editing = null)}
+								>Cancel</button
+							>
+							{#if form && 'editId' in form && form.editId === g.id}
+								<span class="err">{form.error}</span>
+							{/if}
+						</form>
+					{/if}
 				</div>
 				{#if data.isAdmin && !g.tournament}
 					<div class="actions">
+						{#if editing !== g.id}
+							<button class="btn secondary" type="button" onclick={() => (editing = g.id)}
+								>✏️ Edit</button
+							>
+						{/if}
 						<ConfirmAction
 							action="?/delete"
 							label="🗑 Delete"
@@ -154,6 +194,30 @@
 	}
 	.mu {
 		margin-top: 0.3rem;
+	}
+	.actions {
+		display: flex;
+		gap: 0.4rem;
+	}
+	.edit {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.4rem;
+		margin-top: 0.5rem;
+	}
+	.edit input {
+		padding: 0.3rem 0.4rem;
+		border-radius: 8px;
+		border: 1.5px solid var(--surface-2);
+		background: var(--bg);
+		color: var(--ink);
+		font-size: 0.8rem;
+	}
+	.err {
+		color: var(--danger);
+		font-size: 0.78rem;
+		font-weight: 700;
 	}
 	.audit {
 		font-size: 0.68rem;
