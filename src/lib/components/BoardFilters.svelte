@@ -1,15 +1,16 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	let { view, format, range }: { view: string; format: string; range: string } = $props();
+	let { view, format, range, sort }: { view: string; format: string; range: string; sort: string } =
+		$props();
 
 	function setParam(key: string, value: string) {
-		// Always emit all three params (current values + the one being changed) so
+		// Always emit all params (current values + the one being changed) so
 		// the board URL stays complete and shareable, and the server persists the
 		// full selection. This component only renders on the home route ("/"), so
 		// resolving against that literal route id satisfies
 		// svelte/no-navigation-without-resolve while keeping query-param-only nav.
-		const qs = new URLSearchParams({ view, format, range, [key]: value }).toString();
+		const qs = new URLSearchParams({ view, format, range, sort, [key]: value }).toString();
 		goto(resolve(`/?${qs}`), {
 			replaceState: true,
 			keepFocus: true,
@@ -36,6 +37,12 @@
 					{ v: '3v3', l: '3v3' }
 				]
 	);
+	const sorts = [
+		{ v: 'rating', l: 'Rating' },
+		{ v: 'winrate', l: 'Win %' },
+		{ v: 'streak', l: 'Streak' },
+		{ v: 'games', l: 'Games' }
+	];
 	const ranges = [
 		{ v: 'all', l: 'All time' },
 		{ v: 'month', l: 'Month' },
@@ -52,6 +59,16 @@
 			{/each}
 		</div>
 	</div>
+	{#if view === 'players'}
+		<div class="frow sort">
+			<span class="flabel">Sort</span>
+			<div class="segset">
+				{#each sorts as o (o.v)}
+					<button class:on={sort === o.v} onclick={() => setParam('sort', o.v)}>{o.l}</button>
+				{/each}
+			</div>
+		</div>
+	{/if}
 	<div class="frow fmt">
 		<span class="flabel">Format</span>
 		<div class="segset">

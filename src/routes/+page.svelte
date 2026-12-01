@@ -34,20 +34,38 @@
 			: { text, tone: p > 50 ? ('w' as const) : ('l' as const) };
 	};
 
+	// The tile's big number shows the active sort metric; the rating then moves
+	// into a chip so it's never hidden.
+	type PlayerRow = (typeof data.rows)[number];
+	const ratingText = (r: PlayerRow) => (r.rated ? String(r.rating) : '—');
+	const playerPower = (r: PlayerRow): { power: string | number; powerLabel: string } => {
+		switch (data.sort) {
+			case 'winrate':
+				return { power: r.games ? pct(r.winRate) : '—', powerLabel: 'WIN%' };
+			case 'streak':
+				return { power: r.longestWinStreak, powerLabel: 'BEST STREAK' };
+			case 'games':
+				return { power: r.games, powerLabel: 'GAMES' };
+			default:
+				return { power: ratingText(r), powerLabel: r.rated ? 'RATING' : 'UNRATED' };
+		}
+	};
+	const playerChips = (r: PlayerRow) => [
+		...(data.sort === 'rating' ? [] : [{ text: `${ratingText(r)} ELO` }]),
+		...(data.sort === 'games' ? [] : [{ text: `${r.games} GP` }]),
+		...(data.sort === 'winrate' ? [] : [winPctChip(r.winRate, r.games)]),
+		streakChip(r.streak),
+		...mvpChips(r.mvps),
+		...titleChips(r.titles)
+	];
+
 	const podiumItems = $derived(
 		data.rows.slice(0, 3).map((r, i) => ({
 			rank: (i + 1) as 1 | 2 | 3,
 			emoji: creatureFor(r.player.id, r.player.avatar),
 			name: r.player.name,
-			power: r.rated ? r.rating : '—',
-			powerLabel: r.rated ? 'RATING' : 'UNRATED',
-			chips: [
-				{ text: `${r.games} GP` },
-				winPctChip(r.winRate, r.games),
-				streakChip(r.streak),
-				...mvpChips(r.mvps),
-				...titleChips(r.titles)
-			],
+			...playerPower(r),
+			chips: playerChips(r),
 			href: resolve('/players/[id]', { id: String(r.player.id) })
 		}))
 	);
@@ -78,16 +96,23 @@
 	const topTeam = $derived(data.teams[0] ?? null);
 
 	// Aside cards.
-	const champ = $derived(data.rows[0] ?? null);
+	const champ = $derived(data.champ);
 	const deltaText = (d: number) => (d > 0 ? `▲ ${d}` : d < 0 ? `▼ ${-d}` : '–');
 
+	const sortLabels = {
+		rating: 'By rating',
+		winrate: 'By win %',
+		streak: 'By streak',
+		games: 'By games'
+	};
 	// Collapsed-filter summary shown on mobile (the full controls live inside the
 	// <details> body; on desktop the summary is hidden and BoardFilters shows inline).
 	const filterSummary = $derived(
 		[
 			data.view === 'teams' ? 'Teams' : 'Players',
 			data.format === 'total' ? 'Total' : data.format,
-			data.range === 'week' ? 'Week' : data.range === 'month' ? 'Month' : 'All time'
+			data.range === 'week' ? 'Week' : data.range === 'month' ? 'Month' : 'All time',
+			...(data.view === 'players' ? [sortLabels[data.sort]] : [])
 		].join(' · ')
 	);
 </script>
@@ -105,7 +130,7 @@
 		<span class="fc-summary">{filterSummary}</span>
 	</summary>
 	<div class="fc-body">
-		<BoardFilters view={data.view} format={data.format} range={data.range} />
+		<BoardFilters view={data.view} format={data.format} range={data.range} sort={data.sort} />
 	</div>
 </details>
 
@@ -204,15 +229,8 @@
 						rank={i + 4}
 						emoji={creatureFor(r.player.id, r.player.avatar)}
 						name={r.player.name}
-						chips={[
-							{ text: `${r.games} GP` },
-							winPctChip(r.winRate, r.games),
-							streakChip(r.streak),
-							...mvpChips(r.mvps),
-							...titleChips(r.titles)
-						]}
-						power={r.rated ? r.rating : '—'}
-						powerLabel={r.rated ? 'RATING' : 'UNRATED'}
+						chips={playerChips(r)}
+						{...playerPower(r)}
 						href={resolve('/players/[id]', { id: String(r.player.id) })}
 					/>
 				{/each}
@@ -274,6 +292,11 @@
 							·
 							<span class="chip mvp">3 MVP</span> most valuable plays{/if}
 					</div>
+					{#if data.sort === 'winrate'}
+						<p class="rule-note">Players need 3+ games to rank on win rate.</p>
+					{:else if data.sort === 'streak'}
+						<p class="rule-note">Ranked by longest win streak in the selected range.</p>
+					{/if}
 				</div>
 			</details>
 		</aside>

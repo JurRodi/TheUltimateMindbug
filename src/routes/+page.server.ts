@@ -6,7 +6,8 @@ import { getTournaments } from '$lib/server/db/tournaments';
 import { titleCounts } from '$lib/tournament/summary';
 import { teamStats } from '$lib/stats/teams';
 import { weekSummary } from '$lib/stats/summary';
-import type { Track, DateRange } from '$lib/types';
+import { rankPlayers } from '$lib/stats/ranking';
+import type { Track, DateRange, BoardSort } from '$lib/types';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ url, cookies, locals }) => {
@@ -15,7 +16,9 @@ export const load: PageServerLoad = async ({ url, cookies, locals }) => {
 	// This keeps the filter stateful when returning to the board from a detail
 	// page (whose back-link points at a bare `/`) or the nav "Board" link.
 	// Anything unrecognized clamps to the default so a bad/stale value never 500s.
-	const [savedView, savedFormat, savedRange] = (cookies.get('mb_board') ?? '').split('|');
+	const [savedView, savedFormat, savedRange, savedSort] = (cookies.get('mb_board') ?? '').split(
+		'|'
+	);
 	const viewParam = url.searchParams.get('view') ?? savedView;
 	const view: 'players' | 'teams' = viewParam === 'teams' ? 'teams' : 'players';
 	const rawFormat = url.searchParams.get('format') ?? savedFormat;
@@ -25,7 +28,12 @@ export const load: PageServerLoad = async ({ url, cookies, locals }) => {
 	if (view === 'teams' && format === '1v1') format = 'total';
 	const rangeParam = url.searchParams.get('range') ?? savedRange;
 	const range: DateRange = rangeParam === 'week' || rangeParam === 'month' ? rangeParam : 'all';
-	cookies.set('mb_board', `${view}|${format}|${range}`, {
+	const sortParam = url.searchParams.get('sort') ?? savedSort;
+	const sort: BoardSort =
+		sortParam === 'winrate' || sortParam === 'streak' || sortParam === 'games'
+			? sortParam
+			: 'rating';
+	cookies.set('mb_board', `${view}|${format}|${range}|${sort}`, {
 		path: '/',
 		httpOnly: true,
 		sameSite: 'lax',
@@ -52,7 +60,7 @@ export const load: PageServerLoad = async ({ url, cookies, locals }) => {
 		{ track: format, range, now }
 	);
 	const statById = new Map(stats.map((s) => [s.playerId, s]));
-	const rows = players
+	const unsorted = players
 		.filter((p) => p.isActive)
 		.map((p) => {
 			const s = statById.get(p.id)!;
@@ -65,11 +73,14 @@ export const load: PageServerLoad = async ({ url, cookies, locals }) => {
 				wins: s.wins,
 				winRate: s.winRate,
 				streak: s.streak,
+				longestWinStreak: s.longestWinStreak,
 				mvps: mvpCounts.get(p.id) ?? 0,
 				titles: titles.get(p.id) ?? 0
 			};
-		})
-		.sort((a, b) => (a.rated === b.rated ? b.rating - a.rating : a.rated ? -1 : 1));
+		});
+	const rows = rankPlayers(unsorted, sort);
+	const champ =
+		sort === 'rating' ? (rows[0] ?? null) : (rankPlayers(unsorted, 'rating')[0] ?? null);
 
 	// Team records (no Elo — ranked by record inside teamStats).
 	const teams = teamStats(games, { track: format, range, now }).map((t) => ({
@@ -103,5 +114,5 @@ export const load: PageServerLoad = async ({ url, cookies, locals }) => {
 		mvp: weeklyMvp
 	};
 
-	return { view, format, range, rows, teams, weekly };
+	return { view, format, range, sort, rows, champ, teams, weekly };
 };
