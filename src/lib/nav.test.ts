@@ -35,6 +35,16 @@ describe('navLinks', () => {
 		});
 	});
 
+	it('puts only Board and Log in the mobile bar', () => {
+		const bar = navLinks({ isAdmin: true, flags: on }).filter((l) => l.bar);
+		expect(bar.map((l) => l.label)).toEqual(['Board', 'Log']);
+	});
+
+	it('marks admin-only links for the menu admin group', () => {
+		const admin = navLinks({ isAdmin: true, flags: on }).filter((l) => l.admin);
+		expect(admin.map((l) => l.label)).toEqual(['Players']);
+	});
+
 	it('keeps a stable order', () => {
 		expect(labels({ isAdmin: true, flags: on })).toEqual([
 			'Board',

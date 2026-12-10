@@ -2,7 +2,8 @@ import type { FlagKey, Flags } from './flags';
 
 export type NavHref =
 	'/' | '/hall-of-fame' | '/tournaments' | '/mvp' | '/players' | '/log' | '/games';
-export type NavLink = { href: NavHref; label: string; icon: string };
+/** `bar`: shown in the mobile bottom bar; the rest go in the mobile menu. */
+export type NavLink = { href: NavHref; label: string; icon: string; bar?: true; admin?: true };
 
 export type NavContext = { isAdmin: boolean; flags: Flags };
 
@@ -15,15 +16,15 @@ export type NavContext = { isAdmin: boolean; flags: Flags };
     Players and Log are admin-only management pages, requireAdmin/requireAuth-gated
     server-side, so hiding them here is convenience, not the security boundary.
     Games is public (browse the history); only its delete action is admin-gated. */
-type LinkDef = NavLink & { adminOnly?: boolean; flag?: FlagKey };
+type LinkDef = Omit<NavLink, 'admin'> & { adminOnly?: boolean; flag?: FlagKey };
 
 const CANDIDATES: LinkDef[] = [
-	{ href: '/', label: 'Board', icon: '📊' },
+	{ href: '/', label: 'Board', icon: '📊', bar: true },
 	{ href: '/hall-of-fame', label: 'Hall of Fame', icon: '🏛️' },
 	{ href: '/tournaments', label: 'Tournaments', icon: '🏆' },
 	{ href: '/mvp', label: 'MVP', icon: '⭐', flag: 'mvp' },
 	{ href: '/players', label: 'Players', icon: '👾', adminOnly: true },
-	{ href: '/log', label: 'Log', icon: '➕' },
+	{ href: '/log', label: 'Log', icon: '➕', bar: true },
 	{ href: '/games', label: 'Games', icon: '🎲' }
 ];
 
@@ -35,9 +36,11 @@ function visible(link: LinkDef, ctx: NavContext): boolean {
 
 /** The primary nav links visible to the current viewer. */
 export function navLinks(ctx: NavContext): NavLink[] {
-	return CANDIDATES.filter((l) => visible(l, ctx)).map(({ href, label, icon }) => ({
+	return CANDIDATES.filter((l) => visible(l, ctx)).map(({ href, label, icon, bar, adminOnly }) => ({
 		href,
 		label,
-		icon
+		icon,
+		...(bar && { bar }),
+		...(adminOnly && { admin: true as const })
 	}));
 }

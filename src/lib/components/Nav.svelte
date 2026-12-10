@@ -2,7 +2,9 @@
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { creatureFor } from '$lib/creatures';
+	import { afterNavigate } from '$app/navigation';
 	import { navLinks } from '$lib/nav';
+	import MobileMenu from './MobileMenu.svelte';
 	// (Public player detail still lives at /players/[id], linked from the board.)
 	const links = $derived(navLinks({ isAdmin: page.data.isAdmin, flags: page.data.flags }));
 	// Match on a path boundary, not a bare prefix: a bare `startsWith('/log')`
@@ -13,27 +15,49 @@
 			? page.url.pathname === '/'
 			: page.url.pathname === href || page.url.pathname.startsWith(href + '/');
 	const me = $derived(page.data.me);
+
+	let menuOpen = $state(false);
+	afterNavigate(() => (menuOpen = false));
+	const menuLinks = $derived(links.filter((l) => !l.bar));
 </script>
 
 <nav>
 	<div class="brand"><img class="bug" src="/icons/favicon-256.png" alt="" /> Mindbug</div>
 	{#each links as l (l.href)}
-		<a href={resolve(l.href)} class:on={isActive(l.href)}>
-			<span class="icon">{l.icon}</span><span class="label">{l.label}</span>
+		<a href={resolve(l.href)} class:on={isActive(l.href)} class:more={!l.bar}>
+			{#if l.href === '/log'}
+				<span class="icon"
+					><span class="plus" aria-hidden="true"></span><span class="emoji">{l.icon}</span></span
+				>
+			{:else}
+				<span class="icon">{l.icon}</span>
+			{/if}
+			<span class="label">{l.label}</span>
 		</a>
 	{/each}
 	{#if me}
-		<a class="acct" href={resolve('/account')} class:on={isActive('/account')}>
+		<a class="acct more" href={resolve('/account')} class:on={isActive('/account')}>
 			<span class="icon crea">{creatureFor(me.id, me.avatar)}</span><span class="label"
 				>Account</span
 			>
 		</a>
 	{:else}
-		<a class="signin" href={resolve('/login')} class:on={isActive('/login')}>
+		<a class="signin more" href={resolve('/login')} class:on={isActive('/login')}>
 			<span class="icon">🔑</span><span class="label">Sign in</span>
 		</a>
 	{/if}
+	<button
+		class="menu-btn"
+		class:on={menuOpen}
+		aria-expanded={menuOpen}
+		onclick={() => (menuOpen = !menuOpen)}
+	>
+		<span class="icon">☰</span><span class="label">Menu</span>
+	</button>
 </nav>
+{#if menuOpen}
+	<MobileMenu links={menuLinks} {me} {isActive} onclose={() => (menuOpen = false)} />
+{/if}
 
 <style>
 	nav {
@@ -45,15 +69,15 @@
 		display: flex;
 		justify-content: space-around;
 		align-items: center;
-		background: rgba(0, 0, 0, 0.32);
-		backdrop-filter: blur(8px);
+		background: #07302e;
 		border-top: 1px solid rgba(0, 0, 0, 0.3);
 		padding: 0.5rem 0 calc(0.5rem + env(safe-area-inset-bottom));
 	}
 	.brand {
 		display: none;
 	}
-	a {
+	a,
+	.menu-btn {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
@@ -71,14 +95,62 @@
 			background 0.15s ease,
 			color 0.15s ease;
 	}
-	a .icon {
+	a .icon,
+	.menu-btn .icon {
 		font-size: 1.05rem;
 	}
-	a:not(.on):hover {
+	.menu-btn {
+		border: 0;
+		background: none;
+		cursor: pointer;
+		min-width: 4.5rem;
+	}
+	nav > a {
+		min-width: 4.5rem;
+	}
+	.more,
+	.emoji {
+		display: none;
+	}
+	/* Log's mobile icon: a gold-outlined ＋ that stands out without a raised button.
+	   Drawn with CSS bars because a text "+" sits off-centre in the circle. */
+	.plus {
+		position: relative;
+		display: block;
+		width: 1.45rem;
+		height: 1.45rem;
+		border-radius: 50%;
+		border: 2px solid var(--gold);
+	}
+	.plus::before,
+	.plus::after {
+		content: '';
+		position: absolute;
+		left: 50%;
+		top: 50%;
+		width: 0.6rem;
+		height: 2px;
+		border-radius: 2px;
+		background: var(--gold-2);
+		transform: translate(-50%, -50%);
+	}
+	.plus::after {
+		transform: translate(-50%, -50%) rotate(90deg);
+	}
+	a.on .plus {
+		border-color: #2a2014;
+	}
+	a.on .plus::before,
+	a.on .plus::after {
+		background: #000;
+	}
+	a:not(.on):hover,
+	.menu-btn:not(.on):hover {
 		background: rgba(255, 255, 255, 0.08);
 		color: var(--onmat);
 	}
-	a.on {
+	a.on,
+	.menu-btn.on {
 		color: #2a2014;
 		background: var(--gold-grad);
 	}
@@ -114,7 +186,19 @@
 			padding: 1.2rem 0.9rem;
 			border-top: 0;
 			border-right: 1px solid rgba(0, 0, 0, 0.3);
-			backdrop-filter: none;
+		}
+		.more {
+			display: flex;
+		}
+		.emoji {
+			display: inline;
+		}
+		.plus,
+		.menu-btn {
+			display: none;
+		}
+		nav > a {
+			min-width: 0;
 		}
 		.brand {
 			display: flex;
