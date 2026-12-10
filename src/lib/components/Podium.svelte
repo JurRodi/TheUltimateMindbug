@@ -13,11 +13,13 @@
 		powerLabel?: string;
 		chips?: Chip[];
 		href?: string | null;
+		/** Small label above the medal (e.g. "Leader"). */
+		crownLabel?: string;
 	};
 	let { items }: { items: Item[] } = $props();
 	const byRank = (r: number) => items.find((i) => i.rank === r);
 	// Visual order: 2nd, 1st (centre), 3rd. Must be `$derived`: the `items` prop
-	// changes on every format/range tab switch, and the podium has to re-render
+	// changes on every format tab switch, and the podium has to re-render
 	// the new top 3 rather than keep the values captured at mount.
 	const order = $derived([byRank(2), byRank(1), byRank(3)].filter(Boolean) as Item[]);
 	const medal = (r: number) => (r === 1 ? '🥇' : r === 2 ? '🥈' : '🥉');
@@ -29,6 +31,7 @@
 		<!-- prettier-ignore -->
 		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- `href` is caller-supplied (already built via resolve() at the call site, e.g. /players/[id]); this generic podium component just forwards an opaque string prop, so the rule can't see it was resolved. -->
 		<a class="bigcard {pos(it.rank)}" href={it.href ?? undefined}>
+			{#if it.crownLabel}<span class="crown">{it.crownLabel}</span>{/if}
 			<span class="medal">{medal(it.rank)}</span>
 			<div class="bart" class:gold={it.rank === 1}>
 				{#if it.members}
@@ -76,6 +79,13 @@
 		box-shadow: 0 5px 0 rgba(0, 0, 0, 0.28);
 		text-align: center;
 		text-decoration: none;
+	}
+	.crown {
+		font-size: 0.6rem;
+		font-weight: 800;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--gold-2);
 	}
 	.medal {
 		font-size: 1.3rem;

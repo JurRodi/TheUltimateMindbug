@@ -8,6 +8,8 @@
 	import { pct } from '$lib/format';
 	import { track } from '$lib/enhance';
 	import NotificationToggle from '$lib/components/NotificationToggle.svelte';
+	import SeasonControl from '$lib/components/SeasonControl.svelte';
+	import ConfirmAction from '$lib/components/ConfirmAction.svelte';
 	import Hero from '$lib/components/Hero.svelte';
 	import Stat from '$lib/components/Stat.svelte';
 	import AvatarTile from '$lib/components/AvatarTile.svelte';
@@ -24,6 +26,8 @@
 	const selected = $derived(picked ?? data.player.avatar ?? '');
 	const preview = $derived(selected || creatureFor(data.player.id, data.player.avatar));
 
+	const hrefFor = (value: string) => `${resolve('/account')}?season=${value}`;
+
 	let saving = $state(false);
 	// The key of the flag whose toggle is mid-request, or null when idle.
 	let flagSaving = $state<string | null>(null);
@@ -37,6 +41,10 @@
 </script>
 
 <h1>Account</h1>
+
+<div class="seasonbar">
+	<SeasonControl options={data.seasonOptions} selected={String(data.season)} {hrefFor} />
+</div>
 
 <Hero title={data.player.name} rank={data.rank ? `#${data.rank} of ${data.rankTotal}` : null}>
 	{#snippet art()}<AvatarTile emoji={preview} />{/snippet}
@@ -117,6 +125,52 @@
 			</div>
 		{/each}
 	</div>
+	<h2>Seasons</h2>
+	<div class="card seasons-admin">
+		{#each data.seasonAdmin ?? [] as d (d.id)}
+			<div class="srow">
+				<span class="flag-name">Season {d.number}</span>
+				{#if d.editable}
+					<form
+						method="POST"
+						action="?/updateSeason"
+						class="sform"
+						use:enhance={track({ success: 'Season updated ✓', reset: false })}
+					>
+						<input type="hidden" name="id" value={d.id} />
+						<input
+							type="date"
+							name="date"
+							value={d.date}
+							aria-label="Season {d.number} start date"
+						/>
+						<button class="btn secondary" type="submit">Save</button>
+					</form>
+					<ConfirmAction
+						action="?/deleteSeason"
+						label="Delete"
+						question="Delete Season {d.number}?"
+						success="Season deleted"
+					>
+						<input type="hidden" name="id" value={d.id} />
+					</ConfirmAction>
+				{:else}
+					<span class="hint">started {d.date}</span>
+				{/if}
+			</div>
+		{/each}
+		<form
+			method="POST"
+			action="?/createSeason"
+			class="sform"
+			use:enhance={track({ success: 'Season created ✓' })}
+		>
+			<input type="date" name="date" required aria-label="New season start date" />
+			<button class="btn" type="submit">Start new season</button>
+		</form>
+		<span class="hint">Only the latest season can be changed, and only before it starts.</span>
+		{#if form?.seasonError}<p class="err">{form.seasonError}</p>{/if}
+	</div>
 {/if}
 
 <div class="signout-row">
@@ -130,6 +184,9 @@
 </div>
 
 <style>
+	.seasonbar {
+		margin-top: 0.6rem;
+	}
 	h2 {
 		font-size: 1.05rem;
 		margin: 1.5rem 0 0.7rem;
@@ -224,6 +281,23 @@
 		font-family: var(--display);
 		font-weight: 800;
 		color: var(--ink);
+	}
+
+	/* Season management (admin only) */
+	.seasons-admin {
+		display: flex;
+		flex-direction: column;
+		gap: 0.8rem;
+	}
+	.srow,
+	.sform {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		flex-wrap: wrap;
+	}
+	.srow .flag-name {
+		min-width: 5.5rem;
 	}
 
 	/* Sign out, set apart at the foot of the page. */

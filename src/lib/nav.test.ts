@@ -27,9 +27,18 @@ describe('navLinks', () => {
 		}
 	});
 
+	it('links the Hall of Fame for anonymous viewers', () => {
+		expect(navLinks({ isAdmin: false, flags: off })).toContainEqual({
+			href: '/hall-of-fame',
+			label: 'Hall of Fame',
+			icon: '🏛️'
+		});
+	});
+
 	it('keeps a stable order', () => {
 		expect(labels({ isAdmin: true, flags: on })).toEqual([
 			'Board',
+			'Hall of Fame',
 			'Tournaments',
 			'MVP',
 			'Players',

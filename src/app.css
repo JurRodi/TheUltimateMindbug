@@ -274,7 +274,7 @@ a {
 /* content width + bottom padding for the fixed mobile nav */
 .wrap {
 	width: 100%;
-	max-width: 760px;
+	max-width: 1040px;
 	margin: 0 auto;
 	padding: 1.1rem 1rem 6rem;
 }
@@ -285,13 +285,11 @@ a {
 	}
 }
 
-/* The board's two-column layout needs more room than the reading-width pages.
-   It also fills the viewport height as a flex column so the board area can grow
+/* The board fills the viewport height as a flex column so the board area can grow
    to whatever space is left below the title + filters — letting the ranking list
    scroll while the aside stays put, with no hard-coded height offset. */
 @media (min-width: 1080px) {
 	.wrap.wide {
-		max-width: 1040px;
 		height: 100dvh;
 		display: flex;
 		flex-direction: column;

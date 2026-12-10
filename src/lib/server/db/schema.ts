@@ -167,3 +167,10 @@ export const appSettings = pgTable('app_settings', {
 });
 
 export * from './auth-schema';
+
+export const seasons = pgTable('seasons', {
+	id: serial('id').primaryKey(),
+	number: integer('number').notNull().unique(),
+	startsAt: timestamp('starts_at', { withTimezone: true }).notNull().unique(),
+	createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+});

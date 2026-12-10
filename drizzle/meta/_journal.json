@@ -57,6 +57,13 @@
       "when": 1796131195965,
       "tag": "0007_backfill_played_at",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796906858924,
+      "tag": "0008_seasons",
+      "breakpoints": true
     }
   ]
 }

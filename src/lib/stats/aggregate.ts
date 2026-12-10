@@ -1,9 +1,7 @@
-import type { GameInput, Format, Track, DateRange } from '$lib/types';
+import type { GameInput, Format, Track } from '$lib/types';
 
 export interface StatsOpts {
 	track: Track;
-	range: DateRange;
-	now: Date;
 }
 
 export interface PlayerStats {
@@ -21,18 +19,8 @@ export interface PlayerStats {
 	longestLossStreak: number;
 }
 
-function rangeStart(range: DateRange, now: Date): number {
-	if (range === 'all') return -Infinity;
-	const days = range === 'week' ? 7 : 30;
-	return now.getTime() - days * 24 * 60 * 60 * 1000;
-}
-
 export function filterGames(games: GameInput[], opts: StatsOpts): GameInput[] {
-	const start = rangeStart(opts.range, opts.now);
-	return games.filter((g) => {
-		if (opts.track !== 'total' && g.format !== opts.track) return false;
-		return new Date(g.playedAt).getTime() >= start;
-	});
+	return games.filter((g) => opts.track === 'total' || g.format === opts.track);
 }
 
 function playerGames(games: GameInput[], playerId: number): { game: GameInput; won: boolean }[] {

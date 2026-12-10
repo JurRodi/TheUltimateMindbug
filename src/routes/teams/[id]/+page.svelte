@@ -5,6 +5,7 @@
 	import Stat from '$lib/components/Stat.svelte';
 	import StreakChip from '$lib/components/StreakChip.svelte';
 	import BackLink from '$lib/components/BackLink.svelte';
+	import SeasonControl from '$lib/components/SeasonControl.svelte';
 	import ExpandableList from '$lib/components/ExpandableList.svelte';
 	import PlayerChip from '$lib/components/PlayerChip.svelte';
 	import { resolve } from '$app/paths';
@@ -12,13 +13,21 @@
 	let { data } = $props();
 
 	const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
+	const hrefFor = (value: string) => `${resolve('/teams/[id]', { id: data.key })}?season=${value}`;
+	const emptyText = $derived(
+		data.season === 'all' ? 'No games yet.' : `No games in Season ${data.season} yet.`
+	);
 </script>
 
 <BackLink href={resolve('/')} label="Leaderboard" />
 
+<div class="seasonbar">
+	<SeasonControl options={data.seasonOptions} selected={String(data.season)} {hrefFor} />
+</div>
+
 <Hero
 	title={data.members.map((m) => m.name).join(' + ')}
-	rank="#{data.rank} of {data.rankTotal} teams"
+	rank={data.rank ? `#${data.rank} of ${data.rankTotal} teams` : null}
 >
 	{#snippet art()}
 		<div class="herocluster">
@@ -37,7 +46,7 @@
 		{#if data.record.games > 0}<StreakChip streak={data.streak} />{/if}
 	{/snippet}
 	<div class="members">
-		{#each data.members as m (m.id)}<PlayerChip {...m} />{/each}
+		{#each data.members as m (m.id)}<PlayerChip {...m} season={String(data.season)} />{/each}
 	</div>
 </Hero>
 
@@ -48,7 +57,7 @@
 
 <h2>Recent games</h2>
 {#if data.history.length === 0}
-	<p class="card">No games logged yet.</p>
+	<p class="card">{emptyText}</p>
 {:else}
 	<ExpandableList items={data.history} key={(g) => g.gameId} noun="games">
 		{#snippet row(g)}
@@ -66,6 +75,9 @@
 {/if}
 
 <style>
+	.seasonbar {
+		margin-top: 0.6rem;
+	}
 	h2 {
 		font-size: 1.05rem;
 		margin: 1.5rem 0 0.7rem;

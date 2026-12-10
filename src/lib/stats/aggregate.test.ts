@@ -2,8 +2,6 @@ import { describe, it, expect } from 'vitest';
 import { filterGames, playerStats, allPlayerStats, playerGameLog } from './aggregate';
 import type { GameInput } from '$lib/types';
 
-const NOW = new Date('2026-01-31T12:00:00Z');
-
 const games: GameInput[] = [
 	{
 		id: 1,
@@ -33,24 +31,9 @@ const games: GameInput[] = [
 
 describe('filterGames', () => {
 	it('filters by format track', () => {
-		expect(filterGames(games, { track: '2v2', range: 'all', now: NOW }).map((g) => g.id)).toEqual([
-			1, 3
-		]);
-		expect(filterGames(games, { track: '3v3', range: 'all', now: NOW }).map((g) => g.id)).toEqual([
-			2
-		]);
-		expect(filterGames(games, { track: 'total', range: 'all', now: NOW }).map((g) => g.id)).toEqual(
-			[1, 2, 3]
-		);
-	});
-
-	it('filters by date range (week = last 7 days, month = last 30 days)', () => {
-		expect(
-			filterGames(games, { track: 'total', range: 'week', now: NOW }).map((g) => g.id)
-		).toEqual([3]);
-		expect(
-			filterGames(games, { track: 'total', range: 'month', now: NOW }).map((g) => g.id)
-		).toEqual([2, 3]);
+		expect(filterGames(games, { track: '2v2' }).map((g) => g.id)).toEqual([1, 3]);
+		expect(filterGames(games, { track: '3v3' }).map((g) => g.id)).toEqual([2]);
+		expect(filterGames(games, { track: 'total' }).map((g) => g.id)).toEqual([1, 2, 3]);
 	});
 
 	it('selects only 1v1 games on the 1v1 track', () => {
@@ -72,20 +55,20 @@ describe('filterGames', () => {
 				sideB: [2, 4]
 			}
 		];
-		expect(filterGames(gs, { track: '1v1', range: 'all', now: NOW }).map((x) => x.id)).toEqual([1]);
+		expect(filterGames(gs, { track: '1v1' }).map((x) => x.id)).toEqual([1]);
 	});
 });
 
 describe('playerStats', () => {
 	it('counts wins/losses/winRate for a player across all games', () => {
 		// player 1: game1 sideA wins (W), game2 sideA loses (L), game3 sideA loses (L)
-		const s = playerStats(games, 1, { track: 'total', range: 'all', now: NOW });
+		const s = playerStats(games, 1, { track: 'total' });
 		expect(s).toMatchObject({ playerId: 1, games: 3, wins: 1, losses: 2 });
 		expect(s.winRate).toBeCloseTo(1 / 3, 6);
 	});
 
 	it('returns zeros and winRate 0 for a player with no games in filter', () => {
-		const s = playerStats(games, 5, { track: '2v2', range: 'all', now: NOW });
+		const s = playerStats(games, 5, { track: '2v2' });
 		expect(s).toEqual({
 			playerId: 5,
 			games: 0,
@@ -100,9 +83,9 @@ describe('playerStats', () => {
 
 	it('computes a signed current streak (most recent games)', () => {
 		// player 4: game1 L, game2 W, game3 W -> current streak +2
-		expect(playerStats(games, 4, { track: 'total', range: 'all', now: NOW }).streak).toBe(2);
+		expect(playerStats(games, 4, { track: 'total' }).streak).toBe(2);
 		// player 2: game1 W, game2 L, game3 L -> current streak -2
-		expect(playerStats(games, 2, { track: 'total', range: 'all', now: NOW }).streak).toBe(-2);
+		expect(playerStats(games, 2, { track: 'total' }).streak).toBe(-2);
 	});
 
 	it('computes longest win and loss streaks across all games (not just the current run)', () => {
@@ -165,7 +148,7 @@ describe('playerStats', () => {
 				sideB: [2]
 			}
 		];
-		const s = playerStats(seq, 1, { track: 'total', range: 'all', now: NOW });
+		const s = playerStats(seq, 1, { track: 'total' });
 		expect(s.longestWinStreak).toBe(3);
 		expect(s.longestLossStreak).toBe(2);
 		expect(s.streak).toBe(-1); // ends on a loss
@@ -174,7 +157,7 @@ describe('playerStats', () => {
 
 describe('allPlayerStats', () => {
 	it('returns one entry per requested player id', () => {
-		const rows = allPlayerStats(games, [1, 2, 3, 4], { track: 'total', range: 'all', now: NOW });
+		const rows = allPlayerStats(games, [1, 2, 3, 4], { track: 'total' });
 		expect(rows.map((r) => r.playerId)).toEqual([1, 2, 3, 4]);
 	});
 });

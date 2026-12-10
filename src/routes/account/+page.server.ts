@@ -5,20 +5,36 @@ import { requireAdmin } from '$lib/server/authz';
 import { isFlagKey } from '$lib/flags';
 import { computeRatings } from '$lib/rating/engine';
 import { playerStats } from '$lib/stats/aggregate';
+import { createSeason, deleteSeason, getSeasons, updateSeasonStart } from '$lib/server/db/seasons';
+import {
+	canEditSeason,
+	gamesInWindow,
+	parseSeasonParam,
+	seasonOptions,
+	windowFor
+} from '$lib/season/windows';
+import { amsterdamDate } from '$lib/time';
 import { creatureFor, isValidAvatar } from '$lib/creatures';
 import { normalizeName, MAX_NAME_LEN } from '$lib/validation';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ locals }) => {
+export const load: PageServerLoad = async ({ locals, url }) => {
 	// The account page shows the *own* player's profile, so we need the player
 	// object itself (not just the isAdmin flag) — inline the requireAuth gate so
 	// TypeScript narrows `me` to non-null for the rest of the load.
 	const me = locals.auth.player;
 	if (!me) throw redirect(303, '/login');
 
-	const [players, games] = await Promise.all([getPlayers(db), getAllGames(db)]);
+	const now = new Date();
+	const [players, allGames, defs] = await Promise.all([
+		getPlayers(db),
+		getAllGames(db),
+		getSeasons(db)
+	]);
+	const season = parseSeasonParam(url.searchParams.get('season'), defs, now);
+	const games = gamesInWindow(allGames, windowFor(defs, season));
 	const ratings = computeRatings(games);
-	const stats = playerStats(games, me.id, { track: 'total', range: 'all', now: new Date() });
+	const stats = playerStats(games, me.id, { track: 'total' });
 
 	// Overall board position, among active players who have a total-track rating.
 	const total = ratings.total.current;
@@ -37,7 +53,19 @@ export const load: PageServerLoad = async ({ locals }) => {
 		rating,
 		rank: rankIndex >= 0 ? rankIndex + 1 : null,
 		rankTotal: ranked.length,
-		stats
+		stats,
+		season,
+		seasonOptions: seasonOptions(defs, now),
+		seasonAdmin: locals.auth.isAdmin
+			? [...defs]
+					.sort((a, b) => b.number - a.number)
+					.map((d) => ({
+						id: d.id,
+						number: d.number,
+						date: amsterdamDate(new Date(d.startsAt)),
+						editable: canEditSeason(defs, d.id, now)
+					}))
+			: null
 	};
 };
 
@@ -71,5 +99,31 @@ export const actions: Actions = {
 		const enabled = String(form.get('enabled')) === 'true';
 		await setFlag(db, key, enabled);
 		return { flagOk: true };
+	},
+
+	createSeason: async ({ request, locals }) => {
+		requireAdmin(locals.auth);
+		const form = await request.formData();
+		const res = await createSeason(db, String(form.get('date') ?? ''), new Date());
+		return 'error' in res ? fail(400, { seasonError: res.error }) : { seasonOk: true };
+	},
+
+	updateSeason: async ({ request, locals }) => {
+		requireAdmin(locals.auth);
+		const form = await request.formData();
+		const res = await updateSeasonStart(
+			db,
+			Number(form.get('id')),
+			String(form.get('date') ?? ''),
+			new Date()
+		);
+		return 'error' in res ? fail(400, { seasonError: res.error }) : { seasonOk: true };
+	},
+
+	deleteSeason: async ({ request, locals }) => {
+		requireAdmin(locals.auth);
+		const form = await request.formData();
+		const res = await deleteSeason(db, Number(form.get('id')), new Date());
+		return 'error' in res ? fail(400, { seasonError: res.error }) : { seasonOk: true };
 	}
 };

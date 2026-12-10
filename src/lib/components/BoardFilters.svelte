@@ -1,8 +1,19 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	let { view, format, range, sort }: { view: string; format: string; range: string; sort: string } =
-		$props();
+	let {
+		view,
+		format,
+		sort,
+		season,
+		seasonOptions
+	}: {
+		view: string;
+		format: string;
+		sort: string;
+		season: string;
+		seasonOptions: { value: string; label: string }[];
+	} = $props();
 
 	function setParam(key: string, value: string) {
 		// Always emit all params (current values + the one being changed) so
@@ -10,7 +21,7 @@
 		// full selection. This component only renders on the home route ("/"), so
 		// resolving against that literal route id satisfies
 		// svelte/no-navigation-without-resolve while keeping query-param-only nav.
-		const qs = new URLSearchParams({ view, format, range, sort, [key]: value }).toString();
+		const qs = new URLSearchParams({ view, format, sort, season, [key]: value }).toString();
 		goto(resolve(`/?${qs}`), {
 			replaceState: true,
 			keepFocus: true,
@@ -43,11 +54,6 @@
 		{ v: 'streak', l: 'Streak' },
 		{ v: 'games', l: 'Games' }
 	];
-	const ranges = [
-		{ v: 'all', l: 'All time' },
-		{ v: 'month', l: 'Month' },
-		{ v: 'week', l: 'Week' }
-	];
 </script>
 
 <div class="filters">
@@ -77,18 +83,20 @@
 			{/each}
 		</div>
 	</div>
-	<div class="frow range">
-		<span class="flabel">Range</span>
+	<div class="frow season">
+		<span class="flabel">Season</span>
 		<div class="segset">
-			{#each ranges as o (o.v)}
-				<button class:on={range === o.v} onclick={() => setParam('range', o.v)}>{o.l}</button>
+			{#each seasonOptions as o (o.value)}
+				<button class:on={season === o.value} onclick={() => setParam('season', o.value)}>
+					{o.label}
+				</button>
 			{/each}
 		</div>
 	</div>
 </div>
 
 <style>
-	/* Desktop: single inline row — Show on the left, Format + Range on the right.
+	/* Desktop: single inline row — Show on the left, Format + Season on the right.
 	   Segmented-control colors/active state come from the global .segset rules. */
 	.filters {
 		display: flex;
@@ -103,7 +111,7 @@
 		gap: 0.4rem;
 	}
 	.frow.fmt {
-		margin-left: auto; /* pushes Format + Range to the right */
+		margin-left: auto; /* pushes Format + Season to the right */
 	}
 	.flabel {
 		display: none;

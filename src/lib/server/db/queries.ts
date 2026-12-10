@@ -1,4 +1,4 @@
-import { eq, asc, sql, and, desc, gte, inArray, isNotNull, isNull } from 'drizzle-orm';
+import { eq, asc, sql, and, desc, gte, lt, inArray, isNotNull, isNull } from 'drizzle-orm';
 import type { PgDatabase } from 'drizzle-orm/pg-core';
 import * as schema from './schema';
 import {
@@ -641,11 +641,16 @@ export async function getRecentResults(db: DB, limit: number): Promise<MvpResult
 
 /** MVP win counts across all decided rounds, keyed by playerId. Co-MVPs (a
     tie at the max vote count) each get credited a win. */
-export async function getMvpCounts(db: DB, since?: string): Promise<Map<number, number>> {
+export async function getMvpCounts(
+	db: DB,
+	since?: string,
+	until?: string
+): Promise<Map<number, number>> {
 	// All-time by default; pass `since` (ISO) to count only MVPs from games played
 	// on/after that instant (the board's "this week" card uses this).
 	const conds = [eq(mvpRounds.status, 'decided')];
 	if (since) conds.push(gte(games.playedAt, new Date(since)));
+	if (until) conds.push(lt(games.playedAt, new Date(until)));
 	const decided = await db
 		.select({ gameId: mvpRounds.gameId })
 		.from(mvpRounds)

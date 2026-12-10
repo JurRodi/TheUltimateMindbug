@@ -6,6 +6,7 @@
 	import AvatarTile from '$lib/components/AvatarTile.svelte';
 	import StreakChip from '$lib/components/StreakChip.svelte';
 	import BackLink from '$lib/components/BackLink.svelte';
+	import SeasonControl from '$lib/components/SeasonControl.svelte';
 	import ExpandableList from '$lib/components/ExpandableList.svelte';
 	import ListRow from '$lib/components/ListRow.svelte';
 	import { resolve } from '$app/paths';
@@ -29,14 +30,30 @@
 	];
 
 	const overall = $derived(data.stats.total);
+	const hrefFor = (value: string) =>
+		`${resolve('/players/[id]', { id: String(data.player.id) })}?season=${value}`;
+	const emptyText = $derived(
+		data.season === 'all' ? 'No games yet.' : `No games in Season ${data.season} yet.`
+	);
 </script>
 
 <BackLink href={resolve('/')} label="Leaderboard" />
+
+<div class="seasonbar">
+	<SeasonControl options={data.seasonOptions} selected={String(data.season)} {hrefFor} />
+</div>
 
 <Hero title={data.player.name} rank={data.rank ? `#${data.rank} of ${data.rankTotal}` : null}>
 	{#snippet art()}<AvatarTile emoji={data.avatar} />{/snippet}
 	{#snippet badges()}
 		{#if overall.games > 0}<StreakChip streak={overall.streak} />{/if}
+	{/snippet}
+	{#snippet meta()}
+		{#if data.seasonTitles.length}
+			<div class="trophies">
+				{#each data.seasonTitles as n (n)}<span class="trophy">🏆 S{n} Champion</span>{/each}
+			</div>
+		{/if}
 	{/snippet}
 	{#snippet stats()}
 		<Stat n={cur(data.series.total)} label="Rating" />
@@ -139,7 +156,7 @@
 
 <h2>Recent games</h2>
 {#if data.history.length === 0}
-	<p class="card">No games logged yet.</p>
+	<p class="card">{emptyText}</p>
 {:else}
 	<ExpandableList items={data.history} key={(g) => g.gameId} noun="games">
 		{#snippet row(g)}
@@ -160,6 +177,24 @@
 {/if}
 
 <style>
+	.seasonbar {
+		margin-top: 0.6rem;
+	}
+	.trophies {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.35rem;
+		margin-top: 0.4rem;
+	}
+	.trophy {
+		background: transparent;
+		border: 1px solid var(--gold);
+		color: var(--gold-2);
+		border-radius: 999px;
+		padding: 0.1rem 0.55rem;
+		font-size: 0.72rem;
+		font-weight: 800;
+	}
 	h2 {
 		font-size: 1.05rem;
 		margin: 1.5rem 0 0.7rem;

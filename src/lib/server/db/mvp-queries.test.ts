@@ -229,3 +229,28 @@ describe('getMvpCounts since', () => {
 		expect((await getMvpCounts(db, '2026-01-01T00:00:00.000Z')).get(a.id)).toBe(1); // recent only
 	});
 });
+
+describe('getMvpCounts until', () => {
+	it('excludes games played at or after `until`', async () => {
+		const [a, b, c, d] = await Promise.all(['A', 'B', 'C', 'D'].map((n) => addPlayer(db, n)));
+		const decideWin = async (playedAt: string) => {
+			const gameId = await insertGame(db, {
+				playedAt,
+				format: '2v2',
+				winnerSide: 'A',
+				sideA: [a.id, b.id],
+				sideB: [c.id, d.id]
+			});
+			await createMvpRound(db, { gameId, deadline: playedAt });
+			await castVote(db, { gameId, voterId: c.id, nomineeId: a.id });
+			await castVote(db, { gameId, voterId: d.id, nomineeId: a.id });
+			await closeRound(db, gameId, 'decided');
+		};
+		await decideWin('2026-08-18T00:00:00.000Z');
+		await decideWin('2026-09-01T00:00:00.000Z');
+
+		const until = '2026-09-01T00:00:00.000Z';
+		expect((await getMvpCounts(db, undefined, until)).get(a.id)).toBe(1);
+		expect((await getMvpCounts(db, '2026-08-01T00:00:00.000Z', until)).get(a.id)).toBe(1);
+	});
+});

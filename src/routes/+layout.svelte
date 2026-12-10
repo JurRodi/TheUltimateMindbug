@@ -4,6 +4,7 @@
 	import { onNavigate } from '$app/navigation';
 	import Nav from '$lib/components/Nav.svelte';
 	import NavProgress from '$lib/components/NavProgress.svelte';
+	import SeasonBanner from '$lib/components/SeasonBanner.svelte';
 	import EnablePushBanner from '$lib/components/EnablePushBanner.svelte';
 	import Toast from '$lib/components/Toast.svelte';
 	import { toast } from '$lib/toast.svelte';
@@ -35,6 +36,7 @@
 	<Nav />
 	<main>
 		<div class="wrap" class:wide>
+			{#if data.banner}<SeasonBanner banner={data.banner} />{/if}
 			{#if data.me && data.flags.mvp}<EnablePushBanner />{/if}
 			{@render children()}
 		</div>

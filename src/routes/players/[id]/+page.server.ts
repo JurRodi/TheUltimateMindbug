@@ -9,6 +9,9 @@ import {
 } from '$lib/server/db/queries';
 import { computeRatings } from '$lib/rating/engine';
 import { playerStats, playerGameLog } from '$lib/stats/aggregate';
+import { getSeasons } from '$lib/server/db/seasons';
+import { gamesInWindow, parseSeasonParam, seasonOptions, windowFor } from '$lib/season/windows';
+import { seasonChampions } from '$lib/season/honours';
 import { creatureFor } from '$lib/creatures';
 import { getTournaments } from '$lib/server/db/tournaments';
 import { playerTournaments, playerTournamentTotals } from '$lib/tournament/summary';
@@ -17,18 +20,22 @@ import type { PageServerLoad } from './$types';
 
 const TRACKS: Track[] = ['total', '1v1', '2v2', '3v3'];
 
-export const load: PageServerLoad = async ({ params, locals }) => {
+export const load: PageServerLoad = async ({ params, locals, url }) => {
 	const id = Number(params.id);
 	if (!Number.isInteger(id)) throw error(404, 'Player not found');
 
 	// Only add the MVP count query to the batch when the feature is on; the
 	// destructure default covers the disabled case (query absent from the batch).
-	const mvpCalls = locals.flags.mvp ? [getMvpCounts(db)] : [];
+	const now = new Date();
+	const defs = await getSeasons(db);
+	const season = parseSeasonParam(url.searchParams.get('season'), defs, now);
+	const w = windowFor(defs, season);
+	const mvpCalls = locals.flags.mvp ? [getMvpCounts(db, w?.from, w?.to ?? undefined)] : [];
 	const [
 		player,
 		players,
-		games,
-		historyGames,
+		allGames,
+		allHistoryGames,
 		allTournaments,
 		mvpCounts = new Map<number, number>()
 	] = await Promise.all([
@@ -40,9 +47,11 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		...mvpCalls
 	]);
 	if (!player) throw error(404, 'Player not found');
+	const games = gamesInWindow(allGames, w);
+	const historyGames = gamesInWindow(allHistoryGames, w);
+	const seasonTitles = seasonChampions(defs, allGames, now).get(id) ?? [];
 
 	const ratings = computeRatings(games);
-	const now = new Date();
 
 	const series = Object.fromEntries(
 		TRACKS.map((t) => [
@@ -54,7 +63,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	) as Record<Track, { playedAt: string; rating: number }[]>;
 
 	const stats = Object.fromEntries(
-		TRACKS.map((t) => [t, playerStats(games, id, { track: t, range: 'all', now })])
+		TRACKS.map((t) => [t, playerStats(games, id, { track: t })])
 	) as Record<Track, ReturnType<typeof playerStats>>;
 
 	// Overall board position, among active players who have a total-track rating.
@@ -126,6 +135,9 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		history,
 		tournaments,
 		tournamentTotals,
-		mvps: mvpCounts.get(id) ?? 0
+		mvps: mvpCounts.get(id) ?? 0,
+		season,
+		seasonOptions: seasonOptions(defs, now),
+		seasonTitles
 	};
 };

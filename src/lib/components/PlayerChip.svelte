@@ -8,7 +8,8 @@
 		link = true,
 		you = false,
 		label = null,
-		checked = false
+		checked = false,
+		season
 	}: {
 		id: number;
 		name: string;
@@ -21,6 +22,8 @@
 		label?: string | null;
 		/** Green ✓ badge (e.g. "has voted"). */
 		checked?: boolean;
+		/** Season selection carried to the player page. */
+		season?: string;
 	} = $props();
 </script>
 
@@ -31,7 +34,11 @@
 
 <!-- The viewed player's own chip never links: we're already on their page. -->
 {#if link && !you}
-	<a class="pchip" class:you class:checked href={resolve('/players/[id]', { id: String(id) })}
+	<a
+		class="pchip"
+		class:you
+		class:checked
+		href="{resolve('/players/[id]', { id: String(id) })}{season ? `?season=${season}` : ''}"
 		>{@render body()}</a
 	>
 {:else}

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import BoardFilters from '$lib/components/BoardFilters.svelte';
+	import SeasonCard from '$lib/components/SeasonCard.svelte';
 	import Podium from '$lib/components/Podium.svelte';
 	import CreatureTile from '$lib/components/CreatureTile.svelte';
 	import { creatureFor } from '$lib/creatures';
@@ -9,6 +10,9 @@
 	import { page } from '$app/state';
 	import { replaceState } from '$app/navigation';
 	let { data } = $props();
+	const emptyCopy = $derived(
+		data.season === 'all' ? 'No games logged yet.' : `No games in Season ${data.season} yet.`
+	);
 
 	// Success confirmation after logging a game (the log form redirects here with
 	// ?saved=game). Show a toast once, then strip the param so a refresh is clean.
@@ -21,6 +25,11 @@
 			replaceState(resolve(rest ? `/?${rest}` : '/'), {});
 		}
 	});
+
+	const playerHref = (id: number) =>
+		`${resolve('/players/[id]', { id: String(id) })}?season=${data.season}`;
+	const teamHref = (ids: number[]) =>
+		`${resolve('/teams/[id]', { id: ids.join('-') })}?season=${data.season}`;
 
 	const streakChip = (s: number) => ({ text: streakText(s), tone: streakTone(s) });
 	const titleChips = (n: number) => (n > 0 ? [{ text: `🏆 ${n}`, tone: 'mvp' as const }] : []);
@@ -66,7 +75,7 @@
 			name: r.player.name,
 			...playerPower(r),
 			chips: playerChips(r),
-			href: resolve('/players/[id]', { id: String(r.player.id) })
+			href: playerHref(r.player.id)
 		}))
 	);
 	const rest = $derived(data.rows.slice(3));
@@ -89,14 +98,13 @@
 			power: pct(t.winRate),
 			powerLabel: 'WIN%',
 			chips: teamChips(t),
-			href: resolve('/teams/[id]', { id: t.playerIds.join('-') })
+			href: teamHref(t.playerIds)
 		}))
 	);
 	const teamRest = $derived(data.teams.slice(3));
 	const topTeam = $derived(data.teams[0] ?? null);
 
 	// Aside cards.
-	const champ = $derived(data.champ);
 	const deltaText = (d: number) => (d > 0 ? `▲ ${d}` : d < 0 ? `▼ ${-d}` : '–');
 
 	const sortLabels = {
@@ -110,8 +118,8 @@
 	const filterSummary = $derived(
 		[
 			data.view === 'teams' ? 'Teams' : 'Players',
+			data.seasonOptions.find((o) => o.value === String(data.season))?.label ?? '',
 			data.format === 'total' ? 'Total' : data.format,
-			data.range === 'week' ? 'Week' : data.range === 'month' ? 'Month' : 'All time',
 			...(data.view === 'players' ? [sortLabels[data.sort]] : [])
 		].join(' · ')
 	);
@@ -130,13 +138,22 @@
 		<span class="fc-summary">{filterSummary}</span>
 	</summary>
 	<div class="fc-body">
-		<BoardFilters view={data.view} format={data.format} range={data.range} sort={data.sort} />
+		<BoardFilters
+			view={data.view}
+			format={data.format}
+			sort={data.sort}
+			season={String(data.season)}
+			seasonOptions={data.seasonOptions}
+		/>
 	</div>
 </details>
 
 {#if data.view === 'teams'}
 	{#if data.teams.length === 0}
-		<p class="card">No games logged yet.</p>
+		<div class="board-layout">
+			<div class="board-main"><p class="card">{emptyCopy}</p></div>
+			<aside class="aside"><SeasonCard card={data.seasonCard} /></aside>
+		</div>
 	{:else}
 		<div class="board-layout">
 			<div class="board-main">
@@ -151,7 +168,7 @@
 								chips={teamChips(t)}
 								power={pct(t.winRate)}
 								powerLabel="WIN%"
-								href={resolve('/teams/[id]', { id: t.playerIds.join('-') })}
+								href={teamHref(t.playerIds)}
 							/>
 						{/each}
 					</div>
@@ -161,6 +178,7 @@
 			<!-- Mobile: these collapse to tappable pills and move above the podium
 			     (see .aside order/…-collapse rules). Desktop restores the pinned column. -->
 			<aside class="aside">
+				<SeasonCard card={data.seasonCard} />
 				{#if topTeam}
 					<details class="info card-collapse grad">
 						<summary>
@@ -218,7 +236,14 @@
 		</div>
 	{/if}
 {:else if data.rows.length === 0}
-	<p class="card">No players yet. Add the crew on the Players page.</p>
+	{#if data.season === 'all'}
+		<p class="card">No players yet. Add the crew on the Players page.</p>
+	{:else}
+		<div class="board-layout">
+			<div class="board-main"><p class="card">{emptyCopy}</p></div>
+			<aside class="aside"><SeasonCard card={data.seasonCard} /></aside>
+		</div>
+	{/if}
 {:else}
 	<div class="board-layout">
 		<div class="board-main">
@@ -231,7 +256,7 @@
 						name={r.player.name}
 						chips={playerChips(r)}
 						{...playerPower(r)}
-						href={resolve('/players/[id]', { id: String(r.player.id) })}
+						href={playerHref(r.player.id)}
 					/>
 				{/each}
 			</div>
@@ -240,23 +265,7 @@
 		<!-- Mobile: these collapse to tappable pills and move above the podium
 		     (see .aside order/…-collapse rules). Desktop restores the pinned column. -->
 		<aside class="aside">
-			{#if champ}
-				<details class="info card-collapse grad">
-					<summary>
-						<span class="cc-title">Champion</span>
-						<span class="cc-headline">{champ.player.name}</span>
-					</summary>
-					<div class="cc-body">
-						<div class="row">
-							<span>rating</span><span>{champ.rated ? champ.rating : '—'}</span>
-						</div>
-						<div class="row"><span>streak</span><span>{streakText(champ.streak)}</span></div>
-						{#if data.flags.mvp}
-							<div class="row"><span>MVPs</span><span>{champ.mvps}</span></div>
-						{/if}
-					</div>
-				</details>
-			{/if}
+			<SeasonCard card={data.seasonCard} />
 			<details class="info card-collapse">
 				<summary>
 					<span class="cc-title">This week</span>
@@ -295,7 +304,7 @@
 					{#if data.sort === 'winrate'}
 						<p class="rule-note">Players need 3+ games to rank on win rate.</p>
 					{:else if data.sort === 'streak'}
-						<p class="rule-note">Ranked by longest win streak in the selected range.</p>
+						<p class="rule-note">Ranked by longest win streak.</p>
 					{/if}
 				</div>
 			</details>
@@ -423,20 +432,20 @@
 	}
 	/* Trim the collapsed pill height (symmetric top/bottom); the desktop block
 	   restores the full .info padding for the pinned cards. */
-	.card-collapse {
+	.aside :global(.card-collapse) {
 		padding: 0.55rem 1rem;
 	}
-	.card-collapse > summary {
+	.aside :global(.card-collapse > summary) {
 		list-style: none;
 		cursor: pointer;
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
 	}
-	.card-collapse > summary::-webkit-details-marker {
+	.aside :global(.card-collapse > summary::-webkit-details-marker) {
 		display: none;
 	}
-	.cc-title {
+	.aside :global(.cc-title) {
 		flex: none;
 		font-size: 0.7rem;
 		letter-spacing: 0.07em;
@@ -444,7 +453,7 @@
 		font-weight: 800;
 		color: var(--onmat-muted);
 	}
-	.cc-headline {
+	.aside :global(.cc-headline) {
 		min-width: 0;
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -455,7 +464,7 @@
 		font-family: var(--display);
 		color: var(--onmat);
 	}
-	.card-collapse > summary::after {
+	.aside :global(.card-collapse > summary::after) {
 		content: '';
 		flex: none;
 		margin-left: auto;
@@ -466,27 +475,27 @@
 		mask: var(--chevron) center / contain no-repeat;
 		transition: transform 0.2s ease;
 	}
-	.card-collapse[open] > summary::after {
+	.aside :global(.card-collapse[open] > summary::after) {
 		transform: rotate(90deg);
 	}
-	.card-collapse.grad .cc-title {
+	.aside :global(.card-collapse.grad .cc-title) {
 		color: rgba(58, 43, 6, 0.7);
 	}
-	.card-collapse.grad > summary::after {
+	.aside :global(.card-collapse.grad > summary::after) {
 		background-color: rgba(58, 43, 6, 0.7);
 	}
-	.card-collapse.grad .cc-headline {
+	.aside :global(.card-collapse.grad .cc-headline) {
 		color: #3a2b06;
 	}
-	.cc-body {
+	.aside :global(.cc-body) {
 		margin-top: 0.6rem;
 	}
 	/* Stat rows: uniform height, with a tidy tabular value column. */
-	.cc-body .row {
+	.aside :global(.cc-body .row) {
 		align-items: center;
 		min-height: 1.5rem;
 	}
-	.cc-body .row span:last-child {
+	.aside :global(.cc-body .row span:last-child) {
 		font-variant-numeric: tabular-nums;
 		line-height: 1.2;
 	}
@@ -495,7 +504,7 @@
 	   to/from auto thanks to the :root interpolate-size above; allow-discrete keeps
 	   the content rendered through the closing tween. */
 	.filter-collapse::details-content,
-	.card-collapse::details-content {
+	.aside :global(.card-collapse::details-content) {
 		height: 0;
 		overflow: hidden;
 		opacity: 0;
@@ -506,7 +515,7 @@
 		transition-behavior: allow-discrete;
 	}
 	.filter-collapse[open]::details-content,
-	.card-collapse[open]::details-content {
+	.aside :global(.card-collapse[open]::details-content) {
 		height: auto;
 		opacity: 1;
 	}
@@ -558,34 +567,34 @@
 		}
 
 		/* Side cards render as static cards: title over headline over rows. */
-		.card-collapse {
+		.aside :global(.card-collapse) {
 			padding: 1rem;
 		}
-		.card-collapse > summary {
+		.aside :global(.card-collapse > summary) {
 			display: block;
 			cursor: default;
 			pointer-events: none;
 		}
-		.card-collapse > summary::after {
+		.aside :global(.card-collapse > summary::after) {
 			display: none;
 		}
-		.cc-title {
+		.aside :global(.cc-title) {
 			display: block;
 			margin-bottom: 0.5rem;
 		}
-		.cc-headline {
+		.aside :global(.cc-headline) {
 			display: block;
 			font-size: 1.7rem;
 			white-space: normal;
 			overflow: visible;
 		}
-		.cc-body {
+		.aside :global(.cc-body) {
 			margin-top: 0;
 			display: block !important;
 		}
 		/* No animation on desktop — everything is forced open and static. */
 		.filter-collapse::details-content,
-		.card-collapse::details-content {
+		.aside :global(.card-collapse::details-content) {
 			height: auto;
 			overflow: visible;
 			opacity: 1;

@@ -2,8 +2,6 @@ import { describe, it, expect } from 'vitest';
 import { teamStats, teamGameLog, teamNetSeries, teamStreak } from './teams';
 import type { GameInput } from '$lib/types';
 
-const NOW = new Date('2026-02-01T12:00:00Z');
-
 const games: GameInput[] = [
 	{
 		id: 1,
@@ -25,7 +23,7 @@ const games: GameInput[] = [
 
 describe('teamStats', () => {
 	it('aggregates a line-up across games regardless of side order', () => {
-		const rows = teamStats(games, { track: 'total', range: 'all', now: NOW });
+		const rows = teamStats(games, { track: 'total' });
 		const team12 = rows.find((r) => r.playerIds.join('-') === '1-2')!;
 		// [1,2] won game1 (side A) and lost game2 (side B)
 		expect(team12).toMatchObject({ games: 2, wins: 1, losses: 1 });
@@ -33,7 +31,7 @@ describe('teamStats', () => {
 	});
 
 	it('normalizes player id order within a line-up', () => {
-		const rows = teamStats(games, { track: 'total', range: 'all', now: NOW });
+		const rows = teamStats(games, { track: 'total' });
 		expect(
 			rows.every((r) => r.playerIds.join(',') === [...r.playerIds].sort((a, b) => a - b).join(','))
 		).toBe(true);
@@ -59,7 +57,7 @@ describe('teamStats', () => {
 			mk(4, 'A', [3, 4], [5, 6]), // 5-6 lose -> 3W/1L = 75%
 			mk(5, 'A', [7, 8], [3, 4]) // 7-8 win once -> 100% but only 1 game
 		];
-		const rows = teamStats(g, { track: 'total', range: 'all', now: NOW });
+		const rows = teamStats(g, { track: 'total' });
 		const t56 = rows.findIndex((r) => r.playerIds.join('-') === '5-6');
 		const t78 = rows.findIndex((r) => r.playerIds.join('-') === '7-8');
 		expect(rows[t56].winRate).toBeCloseTo(0.75, 6);
@@ -79,7 +77,7 @@ describe('teamStats', () => {
 			mk(6, 'A', [5, 6], [3, 4]),
 			mk(7, 'A', [3, 4], [5, 6]) // 5-6 lose -> 3W/1L = 75%
 		];
-		const rows = teamStats(g, { track: 'total', range: 'all', now: NOW });
+		const rows = teamStats(g, { track: 'total' });
 		expect(rows[0].playerIds.join('-')).toBe('1-2');
 		expect(rows[0].winRate).toBeCloseTo(1, 6);
 	});
@@ -140,7 +138,7 @@ describe('teamStats ignores solo (1v1) sides', () => {
 				sideB: [2]
 			}
 		];
-		const rows = teamStats(withSolo, { track: 'total', range: 'all', now: NOW });
+		const rows = teamStats(withSolo, { track: 'total' });
 		expect(rows.every((r) => r.playerIds.length >= 2)).toBe(true);
 	});
 });
