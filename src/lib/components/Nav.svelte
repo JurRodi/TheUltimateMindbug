@@ -23,7 +23,7 @@
 
 <nav>
 	<div class="brand"><img class="bug" src="/icons/favicon-256.png" alt="" /> Mindbug</div>
-	{#each links as l (l.href)}
+	{#each links.filter((l) => !l.admin) as l (l.href)}
 		<a href={resolve(l.href)} class:on={isActive(l.href)} class:more={!l.bar}>
 			{#if l.href === '/log'}
 				<span class="icon"
@@ -33,6 +33,11 @@
 				<span class="icon">{l.icon}</span>
 			{/if}
 			<span class="label">{l.label}</span>
+		</a>
+	{/each}
+	{#each links.filter((l) => l.admin) as l (l.href)}
+		<a class="more admin" href={resolve(l.href)} class:on={isActive(l.href)}>
+			<span class="icon">{l.icon}</span><span class="label">{l.label}</span>
 		</a>
 	{/each}
 	{#if me}
@@ -235,9 +240,13 @@
 		}
 		/* Pin the account affordance (Account / Sign in) to the bottom of the
 		   full-height sidebar, set apart from the main nav links. */
+		.admin,
 		.acct,
 		.signin {
 			margin-top: auto;
+		}
+		.admin + .acct {
+			margin-top: 0;
 		}
 	}
 </style>

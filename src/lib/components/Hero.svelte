@@ -8,6 +8,7 @@
 		rank = null,
 		art,
 		badges,
+		aside,
 		meta,
 		stats,
 		children
@@ -17,6 +18,8 @@
 		rank?: string | null;
 		art: Snippet;
 		badges?: Snippet;
+		/** Pinned top-right like `rank`, e.g. a link. */
+		aside?: Snippet;
 		meta?: Snippet;
 		/** Row of <Stat>s (chips fit too). */
 		stats?: Snippet;
@@ -31,6 +34,7 @@
 			<h1>{title}</h1>
 			{@render badges?.()}
 			{#if rank}<span class="rank">{rank}</span>{/if}
+			{#if aside}<span class="aside">{@render aside()}</span>{/if}
 		</div>
 		{@render meta?.()}
 		{#if stats}<div class="statrow">{@render stats()}</div>{/if}
@@ -59,8 +63,11 @@
 		margin: 0;
 		color: var(--ink);
 	}
-	.rank {
+	.rank,
+	.aside {
 		margin-left: auto;
+	}
+	.rank {
 		color: var(--muted);
 		font-weight: 800;
 		font-size: 0.8rem;

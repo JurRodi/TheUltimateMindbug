@@ -9,8 +9,8 @@ const labels = (opts: { isAdmin: boolean; flags: Flags }) => navLinks(opts).map(
 
 describe('navLinks', () => {
 	it('shows admin-only links only to admins', () => {
-		expect(labels({ isAdmin: true, flags: on })).toContain('Players');
-		expect(labels({ isAdmin: false, flags: on })).not.toContain('Players');
+		expect(labels({ isAdmin: true, flags: on })).toContain('Admin');
+		expect(labels({ isAdmin: false, flags: on })).not.toContain('Admin');
 	});
 
 	it('shows a flagged link only when its flag is on', () => {
@@ -42,7 +42,7 @@ describe('navLinks', () => {
 
 	it('marks admin-only links for the menu admin group', () => {
 		const admin = navLinks({ isAdmin: true, flags: on }).filter((l) => l.admin);
-		expect(admin.map((l) => l.label)).toEqual(['Players']);
+		expect(admin.map((l) => l.label)).toEqual(['Admin']);
 	});
 
 	it('keeps a stable order', () => {
@@ -51,9 +51,9 @@ describe('navLinks', () => {
 			'Hall of Fame',
 			'Tournaments',
 			'MVP',
-			'Players',
 			'Log',
-			'Games'
+			'Games',
+			'Admin'
 		]);
 	});
 });

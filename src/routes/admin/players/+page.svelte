@@ -23,8 +23,6 @@
 		chosen.get(p.id) ?? creatureFor(p.id, p.avatar);
 </script>
 
-<h1>Players</h1>
-
 <form
 	method="POST"
 	action="?/add"

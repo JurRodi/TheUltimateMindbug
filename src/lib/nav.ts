@@ -1,7 +1,7 @@
 import type { FlagKey, Flags } from './flags';
 
 export type NavHref =
-	'/' | '/hall-of-fame' | '/tournaments' | '/mvp' | '/players' | '/log' | '/games';
+	'/' | '/hall-of-fame' | '/tournaments' | '/mvp' | '/admin' | '/log' | '/games';
 /** `bar`: shown in the mobile bottom bar; the rest go in the mobile menu. */
 export type NavLink = { href: NavHref; label: string; icon: string; bar?: true; admin?: true };
 
@@ -13,8 +13,8 @@ export type NavContext = { isAdmin: boolean; flags: Flags };
     feature flag is on. A link with neither is always shown. New links slot in
     here declaratively — no per-link branching in `navLinks`.
 
-    Players and Log are admin-only management pages, requireAdmin/requireAuth-gated
-    server-side, so hiding them here is convenience, not the security boundary.
+    Admin and Log are requireAdmin/requireAuth-gated server-side, so hiding them
+    here is convenience, not the security boundary.
     Games is public (browse the history); only its delete action is admin-gated. */
 type LinkDef = Omit<NavLink, 'admin'> & { adminOnly?: boolean; flag?: FlagKey };
 
@@ -23,9 +23,9 @@ const CANDIDATES: LinkDef[] = [
 	{ href: '/hall-of-fame', label: 'Hall of Fame', icon: '🏛️' },
 	{ href: '/tournaments', label: 'Tournaments', icon: '🏆' },
 	{ href: '/mvp', label: 'MVP', icon: '⭐', flag: 'mvp' },
-	{ href: '/players', label: 'Players', icon: '👾', adminOnly: true },
 	{ href: '/log', label: 'Log', icon: '➕', bar: true },
-	{ href: '/games', label: 'Games', icon: '🎲' }
+	{ href: '/games', label: 'Games', icon: '🎲' },
+	{ href: '/admin', label: 'Admin', icon: '⚙️', adminOnly: true }
 ];
 
 function visible(link: LinkDef, ctx: NavContext): boolean {

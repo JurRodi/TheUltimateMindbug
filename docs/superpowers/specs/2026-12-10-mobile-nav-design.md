@@ -8,7 +8,7 @@
   - Menu lights up gold when the current page lives in the menu (incl. Account / Sign in).
 - Menu = bottom sheet (dark, gold top border, grab handle) above the bar with a scrim:
   - Account card on top (creature avatar, name, "Account"); logged out → "🔑 Sign in".
-  - List: Hall of Fame, Games, Tournaments, MVP (flag), then an "Admin" group: Players.
+  - List: Hall of Fame, Games, Tournaments, MVP (flag), then an "Admin" group: Admin (the `/admin` hub).
   - Active row highlighted gold. Closes on navigation, scrim tap, Escape.
 - Desktop sidebar unchanged.
 

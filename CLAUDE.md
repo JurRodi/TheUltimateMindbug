@@ -29,7 +29,7 @@ is team-aware. Live app deployed on Vercel; see `README.md` for the concept.
   - `src/lib/stats/` — `aggregate.ts` (player stats + game log), `teams.ts`
     (team records + team game log / net-record series / streak), `summary.ts`.
   - `src/lib/tournament/` — pure draw / standings / summary logic.
-  - `src/lib/season/` — `windows.ts` (season windows, `?season=` parsing, cookie value, admin validation), `honours.ts` (season podium/leader, top teams, champions), `banner.ts` (season banner state). Seasons live in the `seasons` table (number + Amsterdam-midnight `starts_at`, contiguous; admins manage them on `/account`).
+  - `src/lib/season/` — `windows.ts` (season windows, `?season=` parsing, cookie value, admin validation), `honours.ts` (season podium/leader, top teams, champions), `banner.ts` (season banner state). Seasons live in the `seasons` table (number + Amsterdam-midnight `starts_at`, contiguous; admins manage them on `/admin/seasons`).
   - `src/lib/time.ts` — `Europe/Amsterdam` wall-clock ↔ UTC helpers. `played_at`
     is stored UTC: a game logged for today gets `now()`; an earlier day needs a
     slot (noon 13:00 / afternoon 17:00 Amsterdam). Admins edit it on `/games`.
@@ -37,9 +37,9 @@ is team-aware. Live app deployed on Vercel; see `README.md` for the concept.
     `tournaments.ts`); auth in
     `src/lib/server/auth.ts`.
 - **Routes:** `/` board (Players/Teams views with format + season filters,
-  sticky via a `mb_board` cookie), `/players`, `/players/[id]`, `/teams/[id]`
-  (team key = sorted player ids joined by `-`, e.g. `1-4`), `/log`, `/login`, `/tournaments` (+ `/new`, `/[id]`), `/hall-of-fame`.
-  `/`, `/players/[id]`, `/teams/[id]`, `/account` take `?season=<n>|all` (default current season).
+  sticky via a `mb_board` cookie), `/players/[id]`, `/teams/[id]`
+  (team key = sorted player ids joined by `-`, e.g. `1-4`), `/log`, `/login`, `/tournaments` (+ `/new`, `/[id]`), `/hall-of-fame`, `/admin` (admin hub: `/admin/players`, `/admin/seasons`, `/admin/settings` for feature flags; `/players` redirects there).
+  `/`, `/players/[id]`, `/teams/[id]` take `?season=<n>|all` (default current season).
 - **Shared UI:** `src/lib/components/` — e.g. `GameLogRow.svelte` is used by both
   the player and team detail pages so their history can't drift.
 
